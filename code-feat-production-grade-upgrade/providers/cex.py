@@ -60,6 +60,29 @@ except ImportError:
             logger.info("Mock exchange connection closed.")
             await asyncio.sleep(0.01)
 
+        def fetch_deposit_withdraw_fees(self, codes=None, params={}):
+            """Simulates fetching deposit and withdrawal fees."""
+            logger.info("Mock exchange: fetching deposit/withdraw fees.")
+            # This structure mimics the real ccxt response, including both
+            # deposit and withdraw networks.
+            return {
+                'USDT': {
+                    'info': {'coin': 'USDT'},
+                    'networks': {
+                        'deposit': {
+                            'TRX': {'fee': 0.0, 'percentage': False},
+                            'ERC20': {'fee': 0.0, 'percentage': False},
+                            'SOL': {'fee': 0.0, 'percentage': False},
+                        },
+                        'withdraw': {
+                            'TRX': {'fee': 1.0, 'percentage': False},
+                            'ERC20': {'fee': 25.0, 'percentage': False},
+                            'SOL': {'fee': 0.5, 'percentage': False},
+                        }
+                    }
+                }
+            }
+
     class MockCCXTPro:
         """Mocks the ccxtpro library by dynamically creating MockExchange instances."""
         def __getattr__(self, name: str):
@@ -119,31 +142,32 @@ class CEXProvider(BaseProvider):
         # The mock exchange also has a 'close' method, so this works for both cases.
         await self.exchange.close()
 
-    async def get_withdrawal_fees(self, asset: str) -> Dict[str, Any]:
+    async def get_transfer_fees(self, asset: str) -> Dict[str, Any]:
         """
-        Fetches withdrawal fee and network information for a specific asset.
-        Note: This uses the synchronous part of the ccxt library, but is wrapped
-        in an async method to be consistent with the other provider methods.
+        Fetches deposit and withdrawal fee and network information for a specific asset.
+        This uses the synchronous part of the ccxt library, but is wrapped in an
+        async method to be consistent with the other provider methods.
+        This method works for both real and mock exchanges, as the mock exchange
+        also has a 'fetch_deposit_withdraw_fees' method.
         """
-        if self.is_mock:
-            # Return realistic mock data for withdrawal fees
-            mock_fees = {
-                'TRX': {'fee': 1.0, 'percentage': False},
-                'ERC20': {'fee': 25.0, 'percentage': False},
-                'SOL': {'fee': 0.5, 'percentage': False},
-            }
-            return {'asset': asset, 'networks': mock_fees}
-
         try:
-            # This is a synchronous call in ccxt, run it in an executor
             loop = asyncio.get_running_loop()
-            # ccxt does not have an async version of fetchDepositWithdrawFees yet
-            fees = await loop.run_in_executor(None, self.exchange.fetch_deposit_withdraw_fees, [asset])
+            # Use run_in_executor for the synchronous ccxt call
+            all_fees = await loop.run_in_executor(
+                None, self.exchange.fetch_deposit_withdraw_fees, [asset]
+            )
 
-            if asset in fees and 'networks' in fees[asset]:
-                return {'asset': asset, 'networks': fees[asset]['networks']['withdraw']}
+            # Process the structured data
+            if asset in all_fees and 'networks' in all_fees[asset]:
+                networks = all_fees[asset]['networks']
+                return {
+                    'asset': asset,
+                    'deposit': networks.get('deposit', {}),
+                    'withdraw': networks.get('withdraw', {}),
+                }
             else:
-                return {'asset': asset, 'error': 'No withdrawal fee info found.'}
+                return {'asset': asset, 'error': 'No fee info found for asset.'}
+
         except Exception as e:
-            logger.error(f"Could not fetch withdrawal fees for {asset} from {self.name}: {e}")
+            logger.error(f"Could not fetch transfer fees for {asset} from {self.name}: {e}")
             return {'asset': asset, 'error': str(e)}

@@ -197,12 +197,12 @@ def show_history_tab(db_manager):
             except Exception as e:
                 display_error(f"An error occurred while querying the database: {e}")
 
-# --- Tab 5: Fee & Network Comparison ---
+# --- Tab 5: Transfer Fee Comparison ---
 
 def show_fees_tab(cex_providers):
-    """Displays a tab for comparing withdrawal fees across exchanges."""
-    st.header("💸 Fee & Network Comparison")
-    st.info("Compare withdrawal fees and available networks for a specific asset across exchanges.")
+    """Displays a tab for comparing deposit and withdrawal fees across exchanges."""
+    st.header("💸 Transfer Fee Comparison")
+    st.info("Compare deposit and withdrawal fees and available networks for a specific asset across all selected CEXs.")
 
     if not cex_providers:
         st.warning("Please select at least one CEX exchange in the sidebar.")
@@ -210,43 +210,57 @@ def show_fees_tab(cex_providers):
 
     asset = st.text_input("Enter Asset Symbol to Compare", "USDT", key="fee_asset_input").upper()
 
-    if st.button("Compare Withdrawal Fees"):
+    if st.button("Compare Transfer Fees"):
         if not asset:
             st.warning("Please enter an asset symbol.")
             return
 
         async def fetch_all_fees():
-            tasks = [provider.get_withdrawal_fees(asset) for provider in cex_providers]
+            # Use the new get_transfer_fees method
+            tasks = [provider.get_transfer_fees(asset) for provider in cex_providers]
             return await asyncio.gather(*tasks, return_exceptions=True)
 
-        with st.spinner(f"Fetching withdrawal fees for {asset} from all selected exchanges..."):
+        with st.spinner(f"Fetching transfer fees for {asset} from all selected exchanges..."):
             results = asyncio.run(fetch_all_fees())
 
         processed_data = []
+        failed_providers = []
         for i, res in enumerate(results):
             provider_name = cex_providers[i].name
             if isinstance(res, dict) and 'error' not in res:
-                for network, details in res.get('networks', {}).items():
+                # Process deposits
+                for network, details in res.get('deposit', {}).items():
                     processed_data.append({
                         'Exchange': provider_name.capitalize(),
+                        'Type': 'Deposit',
+                        'Asset': asset,
+                        'Network': network,
+                        'Fee': details.get('fee', 0.0),
+                        'Is Percentage': details.get('percentage', False)
+                    })
+                # Process withdrawals
+                for network, details in res.get('withdraw', {}).items():
+                    processed_data.append({
+                        'Exchange': provider_name.capitalize(),
+                        'Type': 'Withdrawal',
                         'Asset': asset,
                         'Network': network,
                         'Fee': details.get('fee'),
                         'Is Percentage': details.get('percentage', False)
                     })
             else:
-                 processed_data.append({
-                        'Exchange': provider_name.capitalize(),
-                        'Asset': asset,
-                        'Network': 'N/A',
-                        'Fee': res.get('error', 'Failed to fetch'),
-                        'Is Percentage': 'N/A'
-                    })
+                # Collect names of providers that failed
+                failed_providers.append(provider_name.capitalize())
+
+        # Display a single error message for all failed providers
+        if failed_providers:
+            st.error(f"Could not fetch fee data for the following exchanges: {', '.join(failed_providers)}. They may not support the asset '{asset}' or the API may be unavailable.")
 
         if not processed_data:
-            st.error("Could not fetch any fee data.")
+            st.warning("No fee data was successfully fetched for any exchange.")
         else:
             df = pd.DataFrame(processed_data)
+            df = df[['Exchange', 'Type', 'Network', 'Fee', 'Is Percentage', 'Asset']]
             st.dataframe(df, use_container_width=True, hide_index=True)
 
 # --- Tab 6: Qualitative Exchange Comparison ---
@@ -271,8 +285,30 @@ def show_comparison_tab(qualitative_data: dict):
         data = qualitative_data[selected_exchange]
         st.subheader(f"Details for {selected_exchange.capitalize()}")
 
-        for key, value in data.items():
-            # Replace underscores with spaces and capitalize for display
-            display_key = key.replace('_', ' ').capitalize()
-            st.markdown(f"**{display_key}:**")
-            st.markdown(f"> {value}")
+        # Define the order of keys for a more consistent layout
+        key_order = [
+            'security_measures', 'customer_service', 'platform_stability',
+            'fund_insurance', 'regional_restrictions', 'withdrawal_limits',
+            'withdrawal_speed', 'supported_cross_chain_bridges',
+            'api_support_details', 'fee_discounts', 'margin_leverage_details',
+            'maintenance_schedule', 'user_rating_summary', 'tax_compliance_info'
+        ]
+
+        # Create a two-column layout for better readability
+        col1, col2 = st.columns(2)
+
+        # Distribute the items into two columns
+        for i, key in enumerate(key_order):
+            if key in data:
+                display_key = key.replace('_', ' ').capitalize()
+                value = data[key]
+
+                # Alternate between columns
+                if i % 2 == 0:
+                    with col1:
+                        st.markdown(f"**{display_key}**")
+                        st.markdown(f"<div style='background-color: #f0f2f6; padding: 10px; border-radius: 5px; margin-bottom: 10px;'>{value}</div>", unsafe_allow_html=True)
+                else:
+                    with col2:
+                        st.markdown(f"**{display_key}**")
+                        st.markdown(f"<div style='background-color: #f0f2f6; padding: 10px; border-radius: 5px; margin-bottom: 10px;'>{value}</div>", unsafe_allow_html=True)
