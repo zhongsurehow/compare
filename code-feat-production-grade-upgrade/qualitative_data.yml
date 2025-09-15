@@ -1,0 +1,69 @@
+# This file stores qualitative, non-API data for each exchange.
+# Data can be manually updated here.
+# Supported fields:
+#   security_measures, customer_service, platform_stability, fund_insurance,
+#   regional_restrictions, withdrawal_limits
+
+binance:
+  security_measures: "Industry-leading security, SAFU fund."
+  customer_service: "24/7 support, generally responsive."
+  platform_stability: "High, but can experience issues during extreme volatility."
+  fund_insurance: "SAFU (Secure Asset Fund for Users) provides protection."
+  regional_restrictions: "Not available in some regions, including the US (use Binance.US)."
+  withdrawal_limits: "Varies by KYC level. Standard limit is high."
+
+okx:
+  security_measures: "Proof-of-Reserves, cold storage, risk management system."
+  customer_service: "Good, with multiple channels available."
+  platform_stability: "Generally stable and reliable."
+  fund_insurance: "Holds a significant reserve fund."
+  regional_restrictions: "Restrictions in the US and other jurisdictions."
+  withdrawal_limits: "Tiered based on KYC verification."
+
+bybit:
+  security_measures: "Multi-signature cold wallets, robust security audits."
+  customer_service: "Known for responsive 24/7 customer support."
+  platform_stability: "High-performance matching engine, very stable."
+  fund_insurance: "Insurance fund to cover contract losses."
+  regional_restrictions: "Service restrictions in the US, UK, and others."
+  withdrawal_limits: "Depends on KYC level, generally high for verified users."
+
+kucoin:
+  security_measures: "Bank-level asset security, regular audits."
+  customer_service: "Support available, but response times can vary."
+  platform_stability: "Good, but has faced performance issues in the past."
+  fund_insurance: "Insurance fund for system-related losses."
+  regional_restrictions: "Widely available but with service limitations in some areas like the US."
+  withdrawal_limits: "Standard limits, increased with KYC."
+
+gate:
+  security_measures: "Proof-of-Reserves, bug bounty program."
+  customer_service: "Multiple support channels, average responsiveness."
+  platform_stability: "Stable, with a very wide range of listed assets."
+  fund_insurance: "No specific, publicly detailed insurance fund."
+  regional_restrictions: "Not available in the US and some other countries."
+  withdrawal_limits: "Standard tiered withdrawal limits."
+
+mexc:
+  security_measures: "Advanced risk control system, cold storage."
+  customer_service: "24/7 support, quality can be inconsistent."
+  platform_stability: "Generally good, focuses on a massive number of assets."
+  fund_insurance: "Holds user funds in reserve, details not specified."
+  regional_restrictions: "Available in many regions but restricted in the US."
+  withdrawal_limits: "Standard KYC-based limits."
+
+bitget:
+  security_measures: "Proof-of-Reserves, protection fund."
+  customer_service: "Active customer support, particularly in social channels."
+  platform_stability: "Good, known for copy trading features."
+  fund_insurance: "Protection Fund to safeguard user assets."
+  regional_restrictions: "Restricted in the US and other key markets."
+  withdrawal_limits: "Standard limits based on KYC."
+
+htx:
+  security_measures: "Proof-of-Reserves, Security Reserve fund."
+  customer_service: "24/7 support."
+  platform_stability: "Long-running exchange, generally stable."
+  fund_insurance: "20,000 BTC Security Reserve Fund."
+  regional_restrictions: "Not available in the US."
+  withdrawal_limits: "Standard tiered limits."

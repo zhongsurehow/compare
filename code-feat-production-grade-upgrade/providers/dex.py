@@ -1,11 +1,14 @@
 import asyncio
 import json
 import time
+import logging
 from typing import Dict, Any, List
 
 from web3 import Web3, AsyncHTTPProvider
 
 from .base import BaseProvider
+
+logger = logging.getLogger(__name__)
 
 # --- Minimal ABIs and Contract Details ---
 # Using minimal ABIs is more robust than fetching large files.
@@ -99,7 +102,7 @@ class DEXProvider(BaseProvider):
             # Assume the most common fee tier (0.3%) for simplicity
             fee = 3000
 
-            pool_address = await self.factory.functions.getPool(
+            pool_address = self.factory.functions.getPool(
                 token_a["address"], token_b["address"], fee
             ).call()
 
@@ -109,14 +112,14 @@ class DEXProvider(BaseProvider):
             pool_contract = self.w3.eth.contract(address=pool_address, abi=POOL_ABI)
 
             # Ensure correct ordering for price calculation
-            pool_token0_address = await pool_contract.functions.token0().call()
+            pool_token0_address = pool_contract.functions.token0().call()
 
             if pool_token0_address.lower() == token_a["address"].lower():
                 decimals0, decimals1 = token_a["decimals"], token_b["decimals"]
             else:
                 decimals0, decimals1 = token_b["decimals"], token_a["decimals"]
 
-            slot0 = await pool_contract.functions.slot0().call()
+            slot0 = pool_contract.functions.slot0().call()
             sqrt_price_x96 = slot0[0]
 
             # Price calculation
@@ -133,7 +136,7 @@ class DEXProvider(BaseProvider):
             }
 
         except Exception as e:
-            print(f"Error fetching from {self.name} for {symbol}: {e}")
+            logger.error(f"Error fetching from {self.name} for {symbol}: {e}", exc_info=True)
             return {
                 'symbol': symbol,
                 'provider': self.name,

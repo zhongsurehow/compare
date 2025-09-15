@@ -121,16 +121,39 @@ def show_arbitrage_tab(arbitrage_engine):
                 opportunities = asyncio.run(arbitrage_engine.find_opportunities(st.session_state.selected_symbols))
 
                 if not opportunities:
-                    st.success("No profitable arbitrage opportunities found with the current settings.")
+                    st.success("✅ No profitable arbitrage opportunities found with the current settings.")
                 else:
-                    st.success(f"Found {len(opportunities)} arbitrage opportunities!")
-                    for op in opportunities:
-                        col1, col2, col3 = st.columns(3)
-                        col1.metric("Buy At", f"{op['buy_at']} @ ${op['buy_price']:,.2f}")
-                        col2.metric("Sell At", f"{op['sell_at']} @ ${op['sell_price']:,.2f}")
-                        col3.metric("Net Profit", f"${op['potential_profit_usd']:.2f} ({op['profit_percentage']:.2f}%)")
-                        with st.expander("Show Calculation Details"):
-                            st.json(op['calculation'])
+                    st.success(f"🎉 Found {len(opportunities)} arbitrage opportunities!")
+
+                    # Create a DataFrame for a clean, sortable, and informative table display
+                    df = pd.DataFrame(opportunities)
+
+                    # Format and select columns for the main table
+                    display_df = df[[
+                        'symbol', 'buy_at', 'sell_at', 'buy_price', 'sell_price',
+                        'gross_profit_usd', 'total_fees_usd', 'net_profit_usd', 'profit_percentage'
+                    ]]
+
+                    # Improve column names for display
+                    display_df.columns = [
+                        'Symbol', 'Buy At', 'Sell At', 'Buy Price ($)', 'Sell Price ($)',
+                        'Gross Profit ($)', 'Est. Fees ($)', 'Net Profit ($)', 'Net Profit %'
+                    ]
+
+                    # Custom styling for numbers
+                    st.dataframe(
+                        display_df,
+                        use_container_width=True,
+                        hide_index=True,
+                        column_config={
+                            "Buy Price ($)": st.column_config.NumberColumn(format="$%.4f"),
+                            "Sell Price ($)": st.column_config.NumberColumn(format="$%.4f"),
+                            "Gross Profit ($)": st.column_config.NumberColumn(format="$%.4f"),
+                            "Est. Fees ($)": st.column_config.NumberColumn(format="$%.4f"),
+                            "Net Profit ($)": st.column_config.NumberColumn(format="$%.4f"),
+                            "Net Profit %": st.column_config.NumberColumn(format="%.4f%%"),
+                        }
+                    )
             except Exception as e:
                 display_error(f"An error occurred during arbitrage analysis: {e}")
 
@@ -173,3 +196,83 @@ def show_history_tab(db_manager):
                     st.plotly_chart(fig, use_container_width=True)
             except Exception as e:
                 display_error(f"An error occurred while querying the database: {e}")
+
+# --- Tab 5: Fee & Network Comparison ---
+
+def show_fees_tab(cex_providers):
+    """Displays a tab for comparing withdrawal fees across exchanges."""
+    st.header("💸 Fee & Network Comparison")
+    st.info("Compare withdrawal fees and available networks for a specific asset across exchanges.")
+
+    if not cex_providers:
+        st.warning("Please select at least one CEX exchange in the sidebar.")
+        return
+
+    asset = st.text_input("Enter Asset Symbol to Compare", "USDT", key="fee_asset_input").upper()
+
+    if st.button("Compare Withdrawal Fees"):
+        if not asset:
+            st.warning("Please enter an asset symbol.")
+            return
+
+        async def fetch_all_fees():
+            tasks = [provider.get_withdrawal_fees(asset) for provider in cex_providers]
+            return await asyncio.gather(*tasks, return_exceptions=True)
+
+        with st.spinner(f"Fetching withdrawal fees for {asset} from all selected exchanges..."):
+            results = asyncio.run(fetch_all_fees())
+
+        processed_data = []
+        for i, res in enumerate(results):
+            provider_name = cex_providers[i].name
+            if isinstance(res, dict) and 'error' not in res:
+                for network, details in res.get('networks', {}).items():
+                    processed_data.append({
+                        'Exchange': provider_name.capitalize(),
+                        'Asset': asset,
+                        'Network': network,
+                        'Fee': details.get('fee'),
+                        'Is Percentage': details.get('percentage', False)
+                    })
+            else:
+                 processed_data.append({
+                        'Exchange': provider_name.capitalize(),
+                        'Asset': asset,
+                        'Network': 'N/A',
+                        'Fee': res.get('error', 'Failed to fetch'),
+                        'Is Percentage': 'N/A'
+                    })
+
+        if not processed_data:
+            st.error("Could not fetch any fee data.")
+        else:
+            df = pd.DataFrame(processed_data)
+            st.dataframe(df, use_container_width=True, hide_index=True)
+
+# --- Tab 6: Qualitative Exchange Comparison ---
+
+def show_comparison_tab(qualitative_data: dict):
+    """Displays a tab for comparing qualitative data about exchanges."""
+    st.header("🏢 Exchange Comparison")
+    st.info("View manually compiled information about different exchanges.")
+
+    if not qualitative_data:
+        st.warning("No qualitative data was found. Check the `qualitative_data.yml` file.")
+        return
+
+    exchange_list = list(qualitative_data.keys())
+    selected_exchange = st.selectbox(
+        "Select an Exchange to View Details",
+        options=exchange_list,
+        format_func=lambda x: x.capitalize()
+    )
+
+    if selected_exchange:
+        data = qualitative_data[selected_exchange]
+        st.subheader(f"Details for {selected_exchange.capitalize()}")
+
+        for key, value in data.items():
+            # Replace underscores with spaces and capitalize for display
+            display_key = key.replace('_', ' ').capitalize()
+            st.markdown(f"**{display_key}:**")
+            st.markdown(f"> {value}")

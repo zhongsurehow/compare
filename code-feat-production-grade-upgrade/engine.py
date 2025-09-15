@@ -98,21 +98,19 @@ class ArbitrageEngine:
                 profit_percentage = (net_profit_usd / total_cost_usd) * 100
 
                 if profit_percentage > self.profit_threshold:
+                    gross_profit_usd = sell_price - buy_price
+                    total_fees_usd = buy_fee_usd + sell_fee_usd + withdrawal_fee_usd
+
                     opportunity = {
                         'symbol': symbol,
                         'buy_at': buy_provider_name,
                         'sell_at': sell_provider_name,
-                        'buy_price': buy_price,
-                        'sell_price': sell_price,
-                        'potential_profit_usd': round(net_profit_usd, 2),
+                        'buy_price': round(buy_price, 4),
+                        'sell_price': round(sell_price, 4),
+                        'gross_profit_usd': round(gross_profit_usd, 4),
+                        'total_fees_usd': round(total_fees_usd, 4),
+                        'net_profit_usd': round(net_profit_usd, 4),
                         'profit_percentage': round(profit_percentage, 4),
-                        'calculation': {
-                            'initial_cost': round(initial_cost_usd, 2),
-                            'buy_fee': round(buy_fee_usd, 2),
-                            'sell_fee': round(sell_fee_usd, 2),
-                            'withdrawal_fee': round(withdrawal_fee_usd, 2),
-                            'net_revenue': round(net_revenue_usd, 2),
-                        }
                     }
                     all_opportunities.append(opportunity)
 

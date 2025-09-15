@@ -1,8 +1,11 @@
 import httpx
 import time
+import logging
 from typing import Dict, Any, List
 
 from .base import BaseProvider
+
+logger = logging.getLogger(__name__)
 
 THORCHAIN_API_URL = "https://thornode.ninerealms.com/thorchain/quote/swap"
 # Thorchain amounts are specified in 1e8 format
@@ -66,14 +69,14 @@ class BridgeProvider(BaseProvider):
 
         except httpx.RequestError as e:
             error_message = f"Request failed: {e.__class__.__name__}"
-            print(f"Error fetching from {self.name} for {symbol}: {error_message}")
+            logger.error(f"Error fetching from {self.name} for {symbol}: {error_message}", exc_info=True)
             return {'symbol': symbol, 'provider': self.name, 'error': error_message}
         except (KeyError, ValueError) as e:
             error_message = f"Failed to parse response: {e}"
-            print(f"Error fetching from {self.name} for {symbol}: {error_message}")
+            logger.error(f"Error fetching from {self.name} for {symbol}: {error_message}", exc_info=True)
             return {'symbol': symbol, 'provider': self.name, 'error': error_message}
         except Exception as e:
-            print(f"An unexpected error occurred in {self.name} for {symbol}: {e}")
+            logger.error(f"An unexpected error occurred in {self.name} for {symbol}: {e}", exc_info=True)
             return {'symbol': symbol, 'provider': self.name, 'error': str(e)}
 
 

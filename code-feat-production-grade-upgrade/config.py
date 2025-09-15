@@ -50,11 +50,13 @@ def load_config() -> dict:
         # --- Arbitrage Engine Settings ---
         # Load fee structure from the external YAML file
         fee_config = load_yaml_config('fees.yml')
-        
         config['arbitrage'] = {
             'threshold': 0.2,  # Default threshold, will be overridden by session state in UI
             'fees': fee_config
         }
+
+        # --- Qualitative Data ---
+        config['qualitative_data'] = load_yaml_config('qualitative_data.yml')
         
     except Exception as e:
         st.error(f"配置加载失败: {e}")
